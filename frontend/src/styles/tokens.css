@@ -1,0 +1,112 @@
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --bg-muted: #e2e8f0;
+  --bg-elevated: #ffffff;
+
+  --fg-primary: #0f172a;
+  --fg-secondary: #475569;
+  --fg-muted: #64748b;
+  --fg-inverse: #ffffff;
+
+  --border-default: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --accent: #1d4ed8;
+  --accent-hover: #1e40af;
+  --accent-soft: #eff6ff;
+  --accent-fg: #1d4ed8;
+
+  --focus-ring: #1d4ed8;
+
+  --tone-neutral-bg: #f1f5f9;
+  --tone-neutral-fg: #334155;
+  --tone-neutral-border: #cbd5e1;
+
+  --tone-info-bg: #eff6ff;
+  --tone-info-fg: #1e40af;
+  --tone-info-border: #bfdbfe;
+
+  --tone-success-bg: #ecfdf5;
+  --tone-success-fg: #065f46;
+  --tone-success-border: #a7f3d0;
+
+  --tone-warning-bg: #fffbeb;
+  --tone-warning-fg: #92400e;
+  --tone-warning-border: #fde68a;
+
+  --tone-danger-bg: #fef2f2;
+  --tone-danger-fg: #991b1b;
+  --tone-danger-border: #fecaca;
+
+  --tone-accent-bg: #eef2ff;
+  --tone-accent-fg: #3730a3;
+  --tone-accent-border: #c7d2fe;
+
+  --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 16px 32px -8px rgb(15 23 42 / 0.14);
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+.dark,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-canvas: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --bg-muted: #334155;
+  --bg-elevated: #162033;
+
+  --fg-primary: #f8fafc;
+  --fg-secondary: #cbd5e1;
+  --fg-muted: #94a3b8;
+  --fg-inverse: #0f172a;
+
+  --border-default: #1e293b;
+  --border-strong: #334155;
+
+  --accent: #3b82f6;
+  --accent-hover: #60a5fa;
+  --accent-soft: rgb(59 130 246 / 0.14);
+  --accent-fg: #93c5fd;
+
+  --focus-ring: #60a5fa;
+
+  --tone-neutral-bg: #1e293b;
+  --tone-neutral-fg: #cbd5e1;
+  --tone-neutral-border: #334155;
+
+  --tone-info-bg: rgb(59 130 246 / 0.15);
+  --tone-info-fg: #93c5fd;
+  --tone-info-border: rgb(59 130 246 / 0.35);
+
+  --tone-success-bg: rgb(16 185 129 / 0.15);
+  --tone-success-fg: #6ee7b7;
+  --tone-success-border: rgb(16 185 129 / 0.35);
+
+  --tone-warning-bg: rgb(245 158 11 / 0.15);
+  --tone-warning-fg: #fcd34d;
+  --tone-warning-border: rgb(245 158 11 / 0.35);
+
+  --tone-danger-bg: rgb(239 68 68 / 0.16);
+  --tone-danger-fg: #fca5a5;
+  --tone-danger-border: rgb(239 68 68 / 0.35);
+
+  --tone-accent-bg: rgb(99 102 241 / 0.16);
+  --tone-accent-fg: #a5b4fc;
+  --tone-accent-border: rgb(99 102 241 / 0.35);
+
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.35);
+  --shadow-md: 0 6px 16px -4px rgb(0 0 0 / 0.45);
+  --shadow-lg: 0 20px 40px -8px rgb(0 0 0 / 0.6);
+}
