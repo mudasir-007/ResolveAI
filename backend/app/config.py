@@ -1,6 +1,35 @@
 from functools import lru_cache
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def normalize_asyncpg_url(url: str) -> str:
+    """Normalize managed Postgres URLs (Neon/Render/Railway) for SQLAlchemy asyncpg."""
+    value = url.strip()
+    if value.startswith("postgres://"):
+        value = "postgresql+asyncpg://" + value[len("postgres://") :]
+    elif value.startswith("postgresql://"):
+        value = "postgresql+asyncpg://" + value[len("postgresql://") :]
+
+    parts = urlsplit(value)
+    if parts.query:
+        params = parse_qsl(parts.query, keep_blank_values=True)
+        updated: list[tuple[str, str]] = []
+        for k, v in params:
+            kl = k.lower()
+            if kl == "sslmode":
+                if v.lower() in {"require", "verify-ca", "verify-full"}:
+                    updated.append(("ssl", "require"))
+                elif v.lower() == "disable":
+                    updated.append(("ssl", "disable"))
+            elif kl == "channel_binding":
+                continue
+            else:
+                updated.append((k, v))
+        value = urlunsplit(parts._replace(query=urlencode(updated)))
+    return value
 
 
 class Settings(BaseSettings):
@@ -11,6 +40,13 @@ class Settings(BaseSettings):
     sandbox_ro_database_url: str = (
         "postgresql+asyncpg://sandbox_ro:readonlypass@localhost:15432/resolveai"
     )
+
+    @field_validator("database_url", "sandbox_ro_database_url", mode="before")
+    @classmethod
+    def _normalize_db_urls(cls, v: object) -> object:
+        if isinstance(v, str):
+            return normalize_asyncpg_url(v)
+        return v
     jwt_secret_key: str = "dev-secret-change-me-32-bytes-min!!"
     jwt_algorithm: str = "HS256"
     jwt_expire_hours: int = 8
