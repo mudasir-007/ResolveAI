@@ -34,6 +34,86 @@ flowchart TB
     API & GW -->|"GET /metrics"| PROM["Prometheus (:9090)"] --> GRAF["Grafana (:3001)"]
 ```
 
+### Backend Subsystem Architectures
+
+#### 1. Multi-Agent Orchestration & Lifecycle
+```mermaid
+flowchart LR
+    TURN["POST /cases or /messages"] --> MEM["ContextMemoryManager (Hydrate + Compact >10 turns)"]
+    MEM --> INTAKE["AGT-INTAKE (PRM-INTAKE-001)"]
+    INTAKE -->|"needs_more_info = true"| WAIT["WAITING_USER_INPUT"]
+    INTAKE -->|"sufficiency >= 0.75"| CLF["AGT-CLASSIFY (PRM-CLASSIFY-001)"]
+
+    CLF -->|"BUG"| BUG["AGT-BUG"]
+    CLF -->|"NEW_FEATURE / ENHANCEMENT"| PM["AGT-PM"]
+    CLF -->|"CONFIG_OR_OPERATIONAL"| POL["REJECTED_OR_DUPLICATE (Policy Cited)"]
+    CLF -->|"DUPLICATE"| DUP["REJECTED_OR_DUPLICATE (Linked Case)"]
+
+    BUG -->|"Intentional Policy Found"| CLF
+    BUG -->|"TESTS_PASSED"| PRGATE["WAITING_APPROVAL (CREATE_PR)"]
+    BUG -->|"Exhausted Retries"| ESC["ESCALATED + Ticket"]
+
+    PM -->|"Needs Scope/Metrics"| WAIT
+    PM -->|"Contradicts PRDDecision"| CONF["CONFLICT_RESOLUTION"]
+    PM -->|"Draft Ready"| PRDGATE["DRAFTING_PRD (APPROVE_PRD)"]
+
+    PRGATE & PRDGATE -->|"Approved -> Delivered"| VAL["AGT-FOLLOWUP (Validate / Reopen)"]
+    VAL -->|"RESOLVED_CLOSED"| DIST["AGT-KNOWLEDGE (Distill to RAG)"]
+```
+
+#### 2. LLM Gateway, Schema Repair & Failover Pipeline
+```mermaid
+flowchart TD
+    REQ["Agent Call (schema, prompt, tier)"] --> RED["redact_sensitive()"]
+    RED --> LOOP["Next Provider in LLM_PROVIDER_ORDER (groq -> gemini -> openai)"]
+    LOOP --> CB{"CircuitBreaker.allow()?"}
+    CB -->|"OPEN"| LOOP
+    CB -->|"CLOSED / HALF_OPEN"| SDK["Provider SDK Call (FAST / REASONING model + timeout)"]
+
+    SDK -->|"429 / Timeout / 5xx"| RET{"Retries Left?"}
+    RET -->|"Yes"| BACK["Exponential Backoff + Jitter"] --> SDK
+    RET -->|"No"| FAIL["record_failure() + Fallback Metric"] --> LOOP
+
+    SDK -->|"401 Auth / 404 Model"| FAIL
+    SDK -->|"Valid Text / JSON"| PARSE{"Pydantic Validation"}
+    PARSE -->|"Pass"| OK["record_success() + LLMUsageLog + LangSmith"]
+    PARSE -->|"Fail"| REP["1-Shot PRM-GUARD-001 Repair"]
+    REP -->|"Pass"| OK
+    REP -->|"Fail"| FAIL
+
+    LOOP -->|"All Providers Exhausted"| ERR["HTTP 503 AI_PROVIDER_UNAVAILABLE"]
+```
+
+#### 3. Hybrid RAG & pgvector Memory Architecture
+```mermaid
+flowchart LR
+    Q["Query / Knowledge Ingestion"] --> DIM["verify_embedding_dimension() vs vector(768)"]
+    DIM --> EMB["LLMGateway.embed() (gemini -> openai)"]
+    EMB --> VEC["pgvector HNSW Cosine Search"]
+    Q --> FTS["PostgreSQL tsvector GIN + Tokenized ILIKE"]
+
+    VEC & FTS --> RRF["Reciprocal Rank Fusion (k=60)"]
+    RRF --> AUTH["Authority Weighting (HUMAN_CORRECTION 1.35x > BUSINESS_RULE 1.30x)"]
+    AUTH --> FILT["Exclude OUTDATED by Default"] --> RES["Top-K Grounded Knowledge Matches"]
+```
+
+#### 4. Sandboxed Bug Resolution & Rollback Boundary
+```mermaid
+flowchart LR
+    DIAG["AGT-BUG ReAct Loop (PRM-BUG-001)"] --> GUARD["ToolRuntime + AGENT_TOOL_MATRIX"]
+    GUARD -->|"assert_sandbox_path"| FILES["sandbox/app & sandbox/rules (Read/Search/Log)"]
+    GUARD -->|"assert_select_only_sql"| SDB["PostgreSQL sandbox.* via sandbox_ro"]
+    GUARD -->|"GET Allowlist"| SAPI["CredCollect HTTP /sandbox/*"]
+
+    DIAG -->|"Verified Files Read"| PATCH["PRM-BUG-002 PatchProposal"]
+    PATCH --> APPLY["git checkout -B fix/case + apply_patch_sandbox"]
+    APPLY --> TEST["run_tests (pytest + compliance check)"]
+    TEST -->|"exit_code = 0"| PASS["TESTS_PASSED -> Engineer Approval"]
+    TEST -->|"exit_code != 0"| REV["revert_sandbox_changes (git checkout + clean)"]
+    REV -->|"attempts < MAX_PATCH_ATTEMPTS"| REFL["PRM-BUG-003 Hypothesis Revision"] --> APPLY
+    REV -->|"attempts exhausted"| ESC["PRM-BUG-004 EscalationPacket"]
+```
+
 ### Agents
 
 | Agent | Role & Behavior | Model Tier |
