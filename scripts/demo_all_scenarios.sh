@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-BASE="${API_BASE:-http://localhost:8000/api/v1}"
+BASE="${API_BASE:-http://localhost:18000/api/v1}"
 
 login() {
   curl -s -X POST "$BASE/auth/login" -H 'Content-Type: application/json' \
