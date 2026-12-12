@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-resolveai}
     ports:
-      - "5432:5432"
+      - "15432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d
@@ -19,7 +19,7 @@ services:
   sandbox:
     build: ./sandbox
     ports:
-      - "8001:8001"
+      - "18001:8001"
     environment:
       DATABASE_URL: postgresql+asyncpg://resolveai_app:devpass@postgres:5432/resolveai
       SANDBOX_FORCE_WHATSAPP_FAIL_ATTEMPTS: ${SANDBOX_FORCE_WHATSAPP_FAIL_ATTEMPTS:-0}
@@ -35,7 +35,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"
+      - "18000:8000"
     env_file:
       - .env
     environment:
@@ -53,23 +53,26 @@ services:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: http://localhost:18000/api/v1
     ports:
-      - "5173:80"
+      - "15173:80"
     depends_on:
       - backend
 
   prometheus:
     image: prom/prometheus:v2.54.1
     ports:
-      - "9090:9090"
+      - "19090:9090"
     volumes:
       - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
 
   grafana:
     image: grafana/grafana:11.2.0
     ports:
-      - "3001:3000"
+      - "13001:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
