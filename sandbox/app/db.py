@@ -2,7 +2,8 @@ import os
 from collections.abc import AsyncGenerator
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
 
@@ -41,6 +42,15 @@ DATABASE_URL = _normalize_asyncpg_url(
 
 engine = create_async_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def ensure_sandbox_schema(conn: AsyncConnection) -> None:
+    """Create the sandbox schema only when absent (avoids CREATE permission errors for non-owners)."""
+    exists = await conn.scalar(
+        text("SELECT 1 FROM information_schema.schemata WHERE schema_name = 'sandbox'")
+    )
+    if not exists:
+        await conn.execute(text("CREATE SCHEMA IF NOT EXISTS sandbox"))
 
 
 class Base(DeclarativeBase):

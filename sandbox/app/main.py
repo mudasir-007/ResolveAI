@@ -10,7 +10,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db import Base, engine, get_session
+from app.db import Base, engine, ensure_sandbox_schema, get_session
 from app.services import dashboard_service, dialer_service, report_service, whatsapp_service
 
 LOG_PATH = Path(__file__).resolve().parents[1] / "logs" / "sandbox.jsonl"
@@ -36,6 +36,7 @@ def _log(event: str, **kwargs) -> None:
 @app.on_event("startup")
 async def startup() -> None:
     async with engine.begin() as conn:
+        await ensure_sandbox_schema(conn)
         await conn.run_sync(Base.metadata.create_all)
 
 

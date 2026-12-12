@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app.db import Base, SessionLocal, engine
+from app.db import Base, SessionLocal, engine, ensure_sandbox_schema
 from app.models import Loan, Payment, PaymentAllocation
 
 REPO_ROOT = Path(__file__).resolve().parent
@@ -17,6 +17,7 @@ REPO_ROOT = Path(__file__).resolve().parent
 
 async def seed() -> None:
     async with engine.begin() as conn:
+        await ensure_sandbox_schema(conn)
         await conn.run_sync(Base.metadata.create_all)
 
     async with SessionLocal() as session:
