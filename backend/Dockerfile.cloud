@@ -1,0 +1,23 @@
+FROM python:3.12-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends git curl && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir -U pip
+
+COPY backend/pyproject.toml ./pyproject.toml
+RUN pip install --no-cache-dir ".[test]"
+
+COPY backend/ ./
+COPY sandbox/ /workspace/sandbox/
+
+RUN git -C /workspace/sandbox config --global --add safe.directory /workspace/sandbox \
+    && if [ ! -d /workspace/sandbox/.git ]; then \
+         git -C /workspace/sandbox init && \
+         git -C /workspace/sandbox config user.email "resolveai@local" && \
+         git -C /workspace/sandbox config user.name "ResolveAI" && \
+         git -C /workspace/sandbox add -A && \
+         git -C /workspace/sandbox commit -m "init sandbox snapshot"; \
+       fi
+
+ENV SANDBOX_REPO_PATH=/workspace/sandbox
+EXPOSE 8000
+CMD ["sh", "-c", "alembic upgrade head && python -m app.db.seed && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
