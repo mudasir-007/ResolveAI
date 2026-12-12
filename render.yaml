@@ -31,7 +31,7 @@ services:
       - key: JWT_SECRET_KEY
         generateValue: true
       - key: LLM_PROVIDER_ORDER
-        value: groq,gemini,openai
+        value: groq,gemini
       - key: LLM_USE_FAKE
         value: "false"
       - key: GROQ_API_KEY
@@ -47,13 +47,13 @@ services:
       - key: GEMINI_REASONING_MODEL
         value: gemini-3.5-flash-lite
       - key: OPENAI_API_KEY
-        sync: false
+        value: ""
       - key: OPENAI_FAST_MODEL
         value: gpt-4o-mini
       - key: OPENAI_REASONING_MODEL
         value: gpt-4o
       - key: EMBEDDING_PROVIDER_ORDER
-        value: gemini,openai
+        value: gemini
       - key: EMBEDDING_PROVIDER
         value: gemini
       - key: EMBEDDING_MODEL
