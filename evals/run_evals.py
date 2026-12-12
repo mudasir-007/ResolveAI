@@ -78,7 +78,7 @@ def main() -> None:
             )
 
     if args.live_api or os.getenv("EVAL_LIVE_API") == "1":
-        base = os.getenv("RESOLVEAI_API_BASE", "http://localhost:8000")
+        base = os.getenv("RESOLVEAI_API_BASE", "http://localhost:18000")
         token = os.getenv("EVAL_AUTH_TOKEN")
         api_results = try_api_scores(base, token)
         by_id = {r["id"]: r for r in results}
