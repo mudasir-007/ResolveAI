@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:8000/api/v1";
+const API = import.meta.env.VITE_API_BASE || "http://localhost:18000/api/v1";
 
 export function App() {
   const [token, setToken] = useState("");
