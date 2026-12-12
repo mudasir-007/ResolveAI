@@ -1,0 +1,5 @@
+{"id": "EVAL-SCN-01", "scenario": 1, "description": "dashboard incorrect numbers", "mode": "sandbox_pytest_after_fix"}
+{"id": "EVAL-SCN-02", "scenario": 2, "description": "agent productivity AI request", "mode": "api_multiturn"}
+{"id": "EVAL-SCN-03", "scenario": 3, "description": "7pm dialer block", "mode": "sandbox_compliance_test"}
+{"id": "EVAL-SCN-04", "scenario": 4, "description": "prd stakeholder conflict", "mode": "api_multiturn"}
+{"id": "EVAL-SCN-05", "scenario": 5, "description": "whatsapp coupled bug recovery", "mode": "seeded_tests_should_fail"}

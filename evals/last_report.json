@@ -1,0 +1,53 @@
+{
+  "suite": "mandatory_scenarios",
+  "total": 5,
+  "passed": 3,
+  "pass_rate": 0.6,
+  "results": [
+    {
+      "id": "EVAL-SCN-01",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "expected": "seeded dashboard bug fails pytest",
+        "exit_code": 1,
+        "log_tail": "ncio/base_events.py:1064: OSError\n=========================== short test summary info ============================\nERROR tests/test_dashboard.py::test_settled_only_and_no_allocation_double_count\n1 error in 0.21s\n/Users/sharmat/Downloads/Doc_repo-main/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020\n  warnings.warn(\n"
+      }
+    },
+    {
+      "id": "EVAL-SCN-03",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "exit_code": 0,
+        "log_tail": "ed in 0.03s\n/Users/sharmat/Downloads/Doc_repo-main/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020\n  warnings.warn(\n"
+      }
+    },
+    {
+      "id": "EVAL-SCN-05",
+      "passed": true,
+      "score": 1.0,
+      "details": {
+        "expected": "tests fail on seeded bugs",
+        "exit_code": 1,
+        "log_tail": "ted_out - assert Tr...\nFAILED tests/test_whatsapp.py::test_decimal_currency_serialization - Assertio...\nERROR tests/test_whatsapp.py::test_send_respects_opt_out - OSError: Multiple ...\n3 failed, 1 error in 0.21s\n/Users/sharmat/Downloads/Doc_repo-main/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020\n  warnings.warn(\n"
+      }
+    },
+    {
+      "id": "EVAL-SCN-02",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "note": "requires live API multi-turn; use --live-api after compose up"
+      }
+    },
+    {
+      "id": "EVAL-SCN-04",
+      "passed": false,
+      "score": 0.0,
+      "details": {
+        "note": "requires live API multi-turn; use --live-api after compose up"
+      }
+    }
+  ]
+}

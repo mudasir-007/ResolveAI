@@ -1,0 +1,5 @@
+policy_id: POL-CALL-07
+description: "Mandatory regulatory compliance curfew prohibiting outbound borrower calls after 19:00 and before 08:00 borrower local time."
+curfew_start_hour_local: 19
+curfew_end_hour_local: 8
+enforce_hard_block: true

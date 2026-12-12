@@ -1,0 +1,13 @@
+{
+  "title": "ResolveAI LLM Gateway",
+  "uid": "resolveai-llm",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "LLM requests",
+      "targets": [{ "expr": "sum(rate(resolveai_llm_requests_total[5m])) by (provider)" }]
+    }
+  ],
+  "schemaVersion": 39,
+  "version": 1
+}

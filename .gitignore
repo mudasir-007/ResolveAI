@@ -1,0 +1,27 @@
+.env
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+node_modules/
+dist/
+frontend/dist/
+.DS_Store
+.idea/
+.vscode/
+*.log
+sandbox/.git/
+sandbox/__pycache__/
+backend/.coverage
+htmlcov/
+agent-tools/
+resolveai-project.zip
+prompt.txt
+BUILD_LOG.md
+START_HERE.md
+AI Engg Assignment - 2026-27 (1).pdf
+docs/MASTER_BUILD_PROMPT.md
