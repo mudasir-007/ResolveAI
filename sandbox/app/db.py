@@ -6,7 +6,7 @@ from sqlalchemy.orm import DeclarativeBase
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql+asyncpg://resolveai_app:devpass@localhost:5432/resolveai",
+    "postgresql+asyncpg://resolveai_app:devpass@localhost:15432/resolveai",
 )
 
 engine = create_async_engine(DATABASE_URL, pool_pre_ping=True)

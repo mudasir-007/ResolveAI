@@ -12,7 +12,7 @@ from app.models import Loan, Payment, PaymentAllocation
 
 DATABASE_URL = os.getenv(
     "TEST_DATABASE_URL",
-    os.getenv("DATABASE_URL", "postgresql+asyncpg://resolveai_app:devpass@localhost:5432/resolveai"),
+    os.getenv("DATABASE_URL", "postgresql+asyncpg://resolveai_app:devpass@localhost:15432/resolveai"),
 )
 
 
