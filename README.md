@@ -12,7 +12,7 @@ AI agents (`AGT-*`) run inside typed Pydantic contracts and RBAC-scoped tool bou
 
 ```mermaid
 flowchart TB
-    UI["React 19 Console (:5173)"] -->|"REST + SSE /api/v1/*"| API["FastAPI Gateway (:8000)"]
+    UI["React 19 Console (:15173)"] -->|"REST + SSE /api/v1/*"| API["FastAPI Gateway (:18000)"]
     API --> ORCH["OrchestratorEngine + ContextMemoryManager"]
 
     ORCH --> INTAKE["AGT-INTAKE"]
@@ -26,12 +26,12 @@ flowchart TB
     KNOW & CLASSIFY & BUG & PM --> RAG["KnowledgeService (pgvector HNSW + tsvector RRF)"]
     BUG & PM & CLASSIFY & FOLLOW --> TOOLS["ToolRuntime (RBAC + Path/SQL Guards)"]
 
-    TOOLS -->|"HTTP / Git / Pytest"| SBX["CredCollect Sandbox (:8001)"]
-    TOOLS -->|"SELECT-only (sandbox_ro)"| PG[("PostgreSQL 16 + pgvector (:5432)")]
+    TOOLS -->|"HTTP / Git / Pytest"| SBX["CredCollect Sandbox (:18001)"]
+    TOOLS -->|"SELECT-only (sandbox_ro)"| PG[("PostgreSQL 16 + pgvector (:15432)")]
     ORCH & RAG --> PG
 
     GW & ORCH & TOOLS -->|"Redacted Spans"| LS["LangSmith"]
-    API & GW -->|"GET /metrics"| PROM["Prometheus (:9090)"] --> GRAF["Grafana (:3001)"]
+    API & GW -->|"GET /metrics"| PROM["Prometheus (:19090)"] --> GRAF["Grafana (:13001)"]
 ```
 
 ### Backend Subsystem Architectures
@@ -198,12 +198,12 @@ docker compose exec sandbox python seed_sandbox.py
 
 | Service | URL | Notes |
 |---|---|---|
-| **Backend API** | `http://localhost:8000` | Health: `GET /api/v1/health`, OpenAPI: `/docs`, Metrics: `/metrics` |
-| **CredCollect Sandbox** | `http://localhost:8001` | Health: `GET /sandbox/health` |
-| **Frontend Console** | `http://localhost:5173` | React 19 + Vite UI |
-| **Prometheus** | `http://localhost:9090` | Scrapes backend and sandbox `/metrics` |
-| **Grafana** | `http://localhost:3001` | Provisioned LLM dashboard (`admin` / `admin`) |
-| **PostgreSQL + pgvector** | `localhost:5432` | `public` control plane + `sandbox` schema |
+| **Backend API** | `http://localhost:18000` | Health: `GET /api/v1/health`, OpenAPI: `/docs`, Metrics: `/metrics` |
+| **CredCollect Sandbox** | `http://localhost:18001` | Health: `GET /sandbox/health` |
+| **Frontend Console** | `http://localhost:15173` | React 19 + Vite UI |
+| **Prometheus** | `http://localhost:19090` | Scrapes backend and sandbox `/metrics` |
+| **Grafana** | `http://localhost:13001` | Provisioned LLM dashboard (`admin` / `admin`) |
+| **PostgreSQL + pgvector** | `localhost:15432` | `public` control plane + `sandbox` schema |
 
 **Seeded Demo Users:**
 
@@ -230,12 +230,12 @@ Requires **Python 3.12+**, **Node.js 20+**, and **PostgreSQL 16** with `pgvector
 # Backend
 pip install -e "./backend[test]"
 cd backend && alembic upgrade head && python -m app.db.seed
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --reload --port 18000
 
 # Sandbox (separate terminal)
 pip install -e "./sandbox[test]"
 cd sandbox && python seed_sandbox.py
-uvicorn app.main:app --reload --port 8001
+uvicorn app.main:app --reload --port 18001
 
 # Frontend (separate terminal)
 cd frontend && npm install && npm run dev
