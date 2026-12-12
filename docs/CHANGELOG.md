@@ -5,6 +5,19 @@
 
 ---
 
+## [0.5.0-console] — 2026-12-13
+
+### Added
+- Replaced the 62-line MVP in `frontend/` with the full production-grade **ResolveAI Console**:
+  - 14 routes (`/login`, `/`, `/cases`, `/cases/new`, `/cases/:caseId`, `/approvals`, `/tickets`, `/knowledge`, `/observability`, `/evals`, `/sandbox`, `/admin`, `/settings`, `*`) with lazy code splitting and role-scoped RBAC controls.
+  - Design system tokens (`src/styles/tokens.css`, `globals.css`) supporting WCAG-AA light/dark themes with FOUC-free initialization in `frontend/index.html`.
+  - Typed API client (`src/api/client.ts`), Zod v4 response schemas (`src/types/schemas.ts`), and `fetch()` + `ReadableStream` authenticated SSE client (`src/api/stream.ts`) with `Last-Event-ID` exponential-backoff reconnect.
+  - Sanitized Markdown (`react-markdown` + `rehype-sanitize`), unified/split diff viewer (`diff`), Recharts analytics, global Command Palette (`⌘/Ctrl+K`), dev Persona Switcher, and Nginx proxy configuration (`frontend/nginx.conf`) including `/api/` SSE pass-through and `/sandbox-api/` proxy.
+- Added unit/component test suite (`Vitest` + `React Testing Library` + `MSW`) and Playwright E2E suite (`frontend/e2e/scenarios.spec.ts`) covering RBAC 403 handling and `EVAL-SCN-01` through `EVAL-SCN-05`.
+- Updated `docs/FRONTEND_ARCHITECTURE.md` to document the implemented console modules and graceful backend-contract fallbacks.
+
+---
+
 ## [0.4.0-mvp] — 2026-12-12
 
 ### Added
