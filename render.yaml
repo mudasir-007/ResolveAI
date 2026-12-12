@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: resolveai-sandbox
+    runtime: docker
+    plan: free
+    rootDir: sandbox
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /sandbox/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SANDBOX_FORCE_WHATSAPP_FAIL_ATTEMPTS
+        value: "0"
+
+  - type: web
+    name: resolveai-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: development
+      - key: DATABASE_URL
+        sync: false
+      - key: SANDBOX_RO_DATABASE_URL
+        sync: false
+      - key: SANDBOX_BASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: LLM_PROVIDER_ORDER
+        value: groq,gemini,openai
+      - key: LLM_USE_FAKE
+        value: "false"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_FAST_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_REASONING_MODEL
+        value: openai/gpt-oss-120b
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_FAST_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_REASONING_MODEL
+        value: gemini-3.5-flash-lite
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_FAST_MODEL
+        value: gpt-4o-mini
+      - key: OPENAI_REASONING_MODEL
+        value: gpt-4o
+      - key: EMBEDDING_PROVIDER_ORDER
+        value: gemini,openai
+      - key: EMBEDDING_PROVIDER
+        value: gemini
+      - key: EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_MODEL_GEMINI
+        value: gemini-embedding-001
+      - key: EMBEDDING_MODEL_OPENAI
+        value: text-embedding-3-small
+      - key: EMBEDDING_DIM
+        value: "768"
+      - key: LANGSMITH_TRACING
+        value: "true"
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: LANGSMITH_PROJECT
+        value: resolveai-prod
+      - key: LANGSMITH_ENDPOINT
+        value: https://api.smith.langchain.com
+      - key: MAX_CASE_STEPS_PER_TURN
+        value: "8"
+      - key: MAX_PATCH_ATTEMPTS
+        value: "3"
+      - key: MAX_CASE_COST_USD
+        value: "2.00"
