@@ -1,5 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 
+async function signInWithEmail(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page).toHaveURL("/");
+}
+
 async function mockAuthSession(page: Page, role: "REPORTER" | "PRODUCT_MANAGER" | "ENGINEER" | "ADMIN") {
   const emailMap = {
     REPORTER: "reporter@resolveai.local",
@@ -77,9 +85,7 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       route.fulfill({ status: 403, json: { detail: "Insufficient role permissions" } }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Reporter/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "reporter@resolveai.local", "reporter123");
 
     await page.getByRole("link", { name: /^Approvals/i }).click();
     await expect(page.getByText("CREATE_PR")).toBeVisible();
@@ -154,9 +160,7 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Engineer/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "engineer@resolveai.local", "engineer123");
     await page.goto("/cases/case-scn-01");
 
     await expect(page.getByText("CASE-SCN-01", { exact: true })).toBeVisible();
@@ -217,9 +221,7 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: ": ok\n\n" }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Product Manager/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "pm@resolveai.local", "pm123456");
     await page.goto("/cases/case-scn-02");
 
     await page.getByRole("tab", { name: "PRD & Decisions" }).click();
@@ -270,9 +272,7 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: ": ok\n\n" }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Engineer/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "engineer@resolveai.local", "engineer123");
     await page.goto("/cases/case-scn-03");
 
     await expect(page.getByText("Policy / Duplicate Resolution:")).toBeVisible();
@@ -332,9 +332,7 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: ": ok\n\n" }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Product Manager/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "pm@resolveai.local", "pm123456");
     await page.goto("/cases/case-scn-04");
 
     await expect(page.getByText("Stakeholder Conflict Detected")).toBeVisible();
@@ -399,14 +397,73 @@ test.describe("ResolveAI Console — Mandatory Scenarios & RBAC", () => {
       route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: ": ok\n\n" }),
     );
 
-    await page.goto("/login");
-    await page.getByRole("button", { name: /Engineer/i }).click();
-    await expect(page).toHaveURL("/");
+    await signInWithEmail(page, "engineer@resolveai.local", "engineer123");
     await page.goto("/cases/case-scn-05");
 
     await expect(page.getByText("Escalated to Engineering")).toBeVisible();
     await page.getByRole("button", { name: "View Diagnostics" }).click();
     await expect(page.getByText(/Tests Failed/)).toBeVisible();
     await expect(page.getByText(/Rolled Back/)).toBeVisible();
+  });
+
+  test("Auth Policy: Anyone can sign up as Reporter and Admin provisions Engineer/PM", async ({
+    page,
+  }) => {
+    await mockAuthSession(page, "REPORTER");
+    await page.route("**/api/v1/auth/register", (route) =>
+      route.fulfill({ status: 201, json: { access_token: "e2e-jwt-REPORTER", token_type: "bearer" } }),
+    );
+
+    await page.goto("/login");
+    await page.getByRole("button", { name: "Create Reporter Account" }).click();
+    await page.getByLabel("Full name").fill("New Reporter");
+    await page.getByLabel("Email address").fill("new.reporter@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("pass1234");
+    await page.getByRole("button", { name: "Create Reporter Account" }).last().click();
+    await expect(page).toHaveURL("/");
+
+    // Admin signs in with credentials -> lands on /admin and creates Engineer
+    await mockAuthSession(page, "ADMIN");
+    await page.route("**/api/v1/users*", async (route) => {
+      if (route.request().method() === "POST") {
+        return route.fulfill({
+          status: 201,
+          json: {
+            id: "u-eng-2",
+            email: "eng2@resolveai.local",
+            full_name: "Second Engineer",
+            role: "ENGINEER",
+          },
+        });
+      }
+      return route.fulfill({
+        json: {
+          items: [
+            {
+              id: "u-admin",
+              email: "admin@resolveai.local",
+              full_name: "Admin User",
+              role: "ADMIN",
+            },
+          ],
+          total: 1,
+          limit: 50,
+          offset: 0,
+        },
+      });
+    });
+
+    await page.evaluate(() => sessionStorage.clear());
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill("admin@resolveai.local");
+    await page.getByLabel("Password", { exact: true }).fill("admin123456");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL("/admin");
+
+    await page.getByLabel("Full name").fill("Second Engineer");
+    await page.getByLabel("Email address").fill("eng2@resolveai.local");
+    await page.getByLabel("Password").fill("password123");
+    await page.getByRole("button", { name: "Create Account" }).click();
+    await expect(page.getByText(/Engineer account created/i)).toBeVisible();
   });
 });
