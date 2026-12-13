@@ -237,6 +237,9 @@ Every route is protected behind email-and-password authentication (`POST /api/v1
 | **Product Manager (`PRODUCT_MANAGER`)** | Multiple accounts supported; **Admin-provisioned only** (`POST /api/v1/users`) — no self-signup | Sign in with Admin-issued credentials; PRD conflict mediation, `APPROVE_PRD`, knowledge curation |
 | **Engineer (`ENGINEER`)** | Multiple accounts supported; **Admin-provisioned only** (`POST /api/v1/users`) — no self-signup | Sign in with Admin-issued credentials; sandbox patch/pytest review, `CREATE_PR` approvals, eval suites |
 | **Reporter (`REPORTER`)** | Open self-service registration (**Create Reporter Account** → `POST /api/v1/auth/register`) | Anyone can sign up and sign in to report issues, answer clarifications, and validate fixes |
+| **CredResolve Evaluation Access** *(for testing by CredResolve)* | **Console Admin:** `admin@resolveai.local` / `admin123456` <br> **Grafana (`:13001`):** `admin` / `admin1234` | Provided for testing from the CredResolve team so you can sign in to the deployed console, inspect `/admin`, and provision PM/Engineer accounts |
+
+> **Note for CredResolve Reviewers:** These evaluation credentials are included in the README because we are sharing the GitHub repository link for project review, making it easy to sign in and test the full deployed system end to end.
 
 Run the multi-scenario demo script:
 ```bash
