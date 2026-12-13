@@ -50,7 +50,7 @@
 | `LANGSMITH_ENDPOINT` | No | `https://api.smith.langchain.com` | LangSmith ingestion endpoint |
 | `PROMETHEUS_ENABLED` | No | `true` | `[Confirmed]` Exposes `/metrics` endpoint |
 | `GRAFANA_ADMIN_USER` | No | `admin` | `[Confirmed]` Grafana local UI login |
-| `GRAFANA_ADMIN_PASSWORD` | No | `admin` | Change in non-local deployments |
+| `GRAFANA_ADMIN_PASSWORD` | No | `admin1234` | Change in non-local deployments |
 | `SANDBOX_BASE_URL` | Yes | `http://sandbox:8001` | Target CredCollect Sandbox API endpoint |
 | `SANDBOX_REPO_PATH` | Yes | `/workspace/sandbox` | Strict filesystem root lock for code/log tools & git |
 | `MAX_CASE_STEPS_PER_TURN` | No | `8` | Hard orchestrator loop cap |

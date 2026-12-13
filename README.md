@@ -216,7 +216,7 @@ docker compose exec backend python -m app.db.seed
 docker compose exec sandbox python seed_sandbox.py
 ```
 
-### 4. Endpoints & Default Accounts
+### 4. Endpoints & Role-Based Access
 
 | Service | URL | Notes |
 |---|---|---|
@@ -224,25 +224,19 @@ docker compose exec sandbox python seed_sandbox.py
 | **CredCollect Sandbox** | `http://localhost:18001` | Health: `GET /sandbox/health` |
 | **Frontend Console** | `http://localhost:15173` | React 19 + Vite UI |
 | **Prometheus** | `http://localhost:19090` | Scrapes backend and sandbox `/metrics` |
-| **Grafana** | `http://localhost:13001` | Provisioned LLM dashboard (`admin` / `admin`) |
+| **Grafana** | `http://localhost:13001` | Provisioned LLM dashboard (`admin` / `admin1234`) |
 | **PostgreSQL + pgvector** | `localhost:15432` | `public` control plane + `sandbox` schema |
 
 **Authentication & Role Provisioning Policy:**
 
-All users must authenticate with email and password before accessing any console route (no unauthenticated dashboard access or one-click persona bypass):
+Every route is protected behind email-and-password authentication (`POST /api/v1/auth/login`) with no unauthenticated dashboard access or one-click persona bypass:
 
-- **Admin (`ADMIN`) — Single Account:** `admin@resolveai.local` has exclusive access to `/admin`, where new staff accounts are created. Creating a second `ADMIN` account is blocked (`403`).
-- **Reporters (`REPORTER`) — Self-Service Signup:** Anyone can sign in or register a Reporter account directly from `/login` (**Create Reporter Account** → `POST /api/v1/auth/register`) to report bugs/feature requests and validate resolutions.
-- **Product Managers & Engineers (`PRODUCT_MANAGER`, `ENGINEER`) — Admin-Provisioned:** Multiple PM and Engineer accounts are supported; they can only sign in with Admin-issued credentials and cannot self-register.
-
-**Seeded Demo Users:** *(also tracked locally in gitignored `CREDENTIALS.md`)*
-
-| Email | Password | Role | Access Summary |
-|---|---|---|---|
-| `admin@resolveai.local` | `admin123456` | `ADMIN` | Full platform access + `/admin` PM/Engineer user provisioning |
-| `pm@resolveai.local` | `pm123456` | `PRODUCT_MANAGER` | PRD conflict mediation, `APPROVE_PRD`, knowledge curation |
-| `engineer@resolveai.local` | `engineer123` | `ENGINEER` | Sandbox patch/pytest review, `CREATE_PR` approvals, eval suites |
-| `reporter@resolveai.local` | `reporter123` | `REPORTER` | Own case submission, clarification replies, fix validation |
+| Role | Account Policy | Access & Provisioning |
+|---|---|---|
+| **Admin (`ADMIN`)** | Single protected account (sign-in required first; credentials stored securely off-repo in gitignored `CREDENTIALS.md`) | Exclusive access to `/admin` user provisioning and system health; creating a second `ADMIN` is blocked (`403`) |
+| **Product Manager (`PRODUCT_MANAGER`)** | Multiple accounts supported; **Admin-provisioned only** (`POST /api/v1/users`) — no self-signup | Sign in with Admin-issued credentials; PRD conflict mediation, `APPROVE_PRD`, knowledge curation |
+| **Engineer (`ENGINEER`)** | Multiple accounts supported; **Admin-provisioned only** (`POST /api/v1/users`) — no self-signup | Sign in with Admin-issued credentials; sandbox patch/pytest review, `CREATE_PR` approvals, eval suites |
+| **Reporter (`REPORTER`)** | Open self-service registration (**Create Reporter Account** → `POST /api/v1/auth/register`) | Anyone can sign up and sign in to report issues, answer clarifications, and validate fixes |
 
 Run the multi-scenario demo script:
 ```bash
