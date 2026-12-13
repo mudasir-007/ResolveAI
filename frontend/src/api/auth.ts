@@ -16,6 +16,32 @@ export async function loginRequest(email: string, password: string): Promise<{ a
   });
 }
 
+export async function registerReporterRequest(input: {
+  full_name: string;
+  email: string;
+  password: string;
+}): Promise<{ access_token: string }> {
+  return apiFetch("/auth/register", {
+    method: "POST",
+    body: input,
+    skipAuth: true,
+    schema: authLoginResponseSchema,
+  });
+}
+
+export async function createStaffUser(input: {
+  full_name: string;
+  email: string;
+  password: string;
+  role: "PRODUCT_MANAGER" | "ENGINEER";
+}): Promise<AuthUser> {
+  return apiFetch("/users", {
+    method: "POST",
+    body: input,
+    schema: authUserSchema,
+  });
+}
+
 export async function fetchMe(tokenOverride?: string, signal?: AbortSignal): Promise<AuthUser> {
   return apiFetch("/auth/me", {
     signal,

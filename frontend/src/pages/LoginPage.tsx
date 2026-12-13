@@ -1,14 +1,12 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Eye, EyeOff, Lock, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
+import { Activity, Eye, EyeOff, Lock, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import { fetchHealth } from "@/api/auth";
-import { DEMO_PERSONAS } from "@/components/layout/PersonaSwitcher";
 import { BrandMark } from "@/components/shared/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
-import { isDevelopmentEnv } from "@/lib/env";
 
 function safeReturnPath(search: string): string {
   const params = new URLSearchParams(search);
@@ -20,10 +18,12 @@ function safeReturnPath(search: string): string {
 }
 
 export default function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, user, login, registerReporter } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [mode, setMode] = useState<"signin" | "register">("signin");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,33 +36,52 @@ export default function LoginPage() {
     retry: 1,
   });
 
-  if (isAuthenticated) {
-    return <Navigate to={safeReturnPath(location.search)} replace />;
-  }
-
-  const showPersonas = isDevelopmentEnv(healthQuery.data?.app_env);
   const targetPath = safeReturnPath(location.search);
 
-  const performLogin = async (targetEmail: string, targetPassword: string) => {
-    setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      await login(targetEmail.trim(), targetPassword);
-      navigate(targetPath, { replace: true });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Authentication failed. Check credentials.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  if (isAuthenticated) {
+    const dest = targetPath !== "/" ? targetPath : user?.role === "ADMIN" ? "/admin" : "/";
+    return <Navigate to={dest} replace />;
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
+
     if (!email.trim() || !password) {
       setErrorMsg("Please enter both your email address and password.");
       return;
     }
-    void performLogin(email, password);
+
+    if (mode === "register") {
+      if (fullName.trim().length < 2) {
+        setErrorMsg("Please enter your full name (at least 2 characters).");
+        return;
+      }
+      if (password.length < 6) {
+        setErrorMsg("Password must be at least 6 characters.");
+        return;
+      }
+    }
+
+    setSubmitting(true);
+    try {
+      const profile =
+        mode === "signin"
+          ? await login(email.trim(), password)
+          : await registerReporter(fullName.trim(), email.trim(), password);
+      const dest = targetPath !== "/" ? targetPath : profile.role === "ADMIN" ? "/admin" : "/";
+      navigate(dest, { replace: true });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : mode === "signin"
+            ? "Authentication failed. Check your email and password."
+            : "Could not create Reporter account.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -90,14 +109,14 @@ export default function LoginPage() {
               <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <div>
                 <dt className="font-semibold text-[var(--fg-primary)]">Deterministic Orchestration</dt>
-                <dd>Live SSE agent & tool execution trace with Groq → Gemini → OpenAI failover.</dd>
+                <dd>Live SSE agent & tool execution trace with Groq → Gemini failover.</dd>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <div>
-                <dt className="font-semibold text-[var(--fg-primary)]">Human-in-the-Loop Governance</dt>
-                <dd>Role-scoped approvals for PR creation, PRD adoption, and knowledge overrides.</dd>
+                <dt className="font-semibold text-[var(--fg-primary)]">Role-Based Access Control</dt>
+                <dd>Reporters sign up self-service; PM, Engineer, and Admin access requires credentials.</dd>
               </div>
             </div>
           </dl>
@@ -159,23 +178,85 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* Right Sign-In Column */}
+      {/* Right Auth Column */}
       <main id="main-content" className="flex items-center justify-center p-6 sm:p-10 lg:col-span-7">
-        <div className="w-full max-w-md space-y-8">
+        <div className="w-full max-w-md space-y-6">
+          {/* Mode Switcher */}
+          <div className="grid grid-cols-2 rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode("signin");
+                setErrorMsg(null);
+              }}
+              aria-pressed={mode === "signin"}
+              className={cn(
+                "rounded-[var(--radius-md)] py-2 text-xs font-semibold transition-colors cursor-pointer",
+                mode === "signin"
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]",
+              )}
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode("register");
+                setErrorMsg(null);
+              }}
+              aria-pressed={mode === "register"}
+              className={cn(
+                "rounded-[var(--radius-md)] py-2 text-xs font-semibold transition-colors cursor-pointer",
+                mode === "register"
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--fg-secondary)] hover:text-[var(--fg-primary)]",
+              )}
+            >
+              Create Reporter Account
+            </button>
+          </div>
+
           <div>
-            <h2 className="text-2xl font-bold text-[var(--fg-primary)]">Sign in to ResolveAI</h2>
+            <h2 className="text-2xl font-bold text-[var(--fg-primary)]">
+              {mode === "signin" ? "Sign in to ResolveAI" : "Create a Reporter account"}
+            </h2>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">
-              Authenticate with your ResolveAI account to access your workspace.
+              {mode === "signin"
+                ? "Enter your email and password to access your ResolveAI workspace."
+                : "Anyone can create a Reporter account to submit issues and track resolutions."}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4" noValidate>
             {errorMsg && (
               <div
                 role="alert"
                 className="rounded-[var(--radius-md)] border border-[var(--tone-danger-border)] bg-[var(--tone-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--tone-danger-fg)]"
               >
                 {errorMsg}
+              </div>
+            )}
+
+            {mode === "register" && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="register-name"
+                  className="block text-xs font-semibold text-[var(--fg-primary)]"
+                >
+                  Full name
+                </label>
+                <input
+                  id="register-name"
+                  name="full_name"
+                  type="text"
+                  required
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Alex Reporter"
+                  className="w-full min-h-11 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]"
+                />
               </div>
             )}
 
@@ -188,13 +269,13 @@ export default function LoginPage() {
                 name="email"
                 type="email"
                 required
-                autoComplete="username"
+                autoComplete={mode === "signin" ? "username" : "email"}
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="engineer@resolveai.local"
+                placeholder="you@resolveai.local"
                 className="w-full min-h-11 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]"
               />
             </div>
@@ -212,10 +293,11 @@ export default function LoginPage() {
                   name="password"
                   type={showPassword ? "text" : "password"}
                   required
-                  autoComplete="current-password"
+                  minLength={mode === "register" ? 6 : undefined}
+                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
+                  placeholder={mode === "signin" ? "Enter your password" : "Minimum 6 characters"}
                   className="w-full min-h-11 rounded-[var(--radius-md)] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 pr-11 text-sm text-[var(--fg-primary)] placeholder:text-[var(--fg-muted)]"
                 />
                 <button
@@ -235,45 +317,25 @@ export default function LoginPage() {
             </div>
 
             <Button type="submit" size="lg" loading={submitting} className="w-full">
-              <Lock className="h-4 w-4" aria-hidden="true" />
-              Sign in
+              {mode === "signin" ? (
+                <>
+                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  Sign in
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
+                  Create Reporter Account
+                </>
+              )}
             </Button>
           </form>
 
-          {showPersonas && (
-            <section aria-labelledby="demo-personas-heading" className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <h3
-                  id="demo-personas-heading"
-                  className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[var(--fg-muted)]"
-                >
-                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  Quick Persona Switcher (Development)
-                </h3>
-              </div>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {DEMO_PERSONAS.map((persona) => (
-                  <button
-                    key={persona.email}
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void performLogin(persona.email, persona.password)}
-                    className="flex flex-col rounded-[var(--radius-lg)] border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-left transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/40 disabled:opacity-50 cursor-pointer"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[var(--fg-primary)]">
-                        {persona.label}
-                      </span>
-                      <span className="font-mono text-[10px] text-[var(--accent-fg)]">
-                        {persona.role}
-                      </span>
-                    </div>
-                    <span className="mt-1 text-[11px] text-[var(--fg-muted)]">{persona.summary}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          <p className="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--bg-subtle)]/60 p-3 text-xs leading-relaxed text-[var(--fg-secondary)]">
+            <strong className="text-[var(--fg-primary)]">Account policy:</strong> Self-registration creates a{" "}
+            <code className="font-mono">REPORTER</code> account. Product Manager and Engineer accounts are provisioned exclusively by the single Administrator in{" "}
+            <code className="font-mono">/admin</code>.
+          </p>
         </div>
       </main>
     </div>

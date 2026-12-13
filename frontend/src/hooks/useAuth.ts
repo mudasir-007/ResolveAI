@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchMe, loginRequest } from "@/api/auth";
+import { fetchMe, loginRequest, registerReporterRequest } from "@/api/auth";
 import { useAuthStore } from "@/stores/auth";
 
 export function useAuth() {
@@ -14,6 +14,21 @@ export function useAuth() {
   const login = useCallback(
     async (email: string, password: string) => {
       const { access_token } = await loginRequest(email, password);
+      const profile = await fetchMe(access_token);
+      setSession(access_token, profile);
+      queryClient.clear();
+      return profile;
+    },
+    [queryClient, setSession],
+  );
+
+  const registerReporter = useCallback(
+    async (fullName: string, email: string, password: string) => {
+      const { access_token } = await registerReporterRequest({
+        full_name: fullName,
+        email,
+        password,
+      });
       const profile = await fetchMe(access_token);
       setSession(access_token, profile);
       queryClient.clear();
@@ -38,6 +53,7 @@ export function useAuth() {
     user,
     isAuthenticated: Boolean(token),
     login,
+    registerReporter,
     refreshProfile,
     logout,
   };

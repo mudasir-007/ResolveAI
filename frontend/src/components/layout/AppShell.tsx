@@ -28,13 +28,11 @@ import { approvalKeys, fetchApprovals } from "@/api/approvals";
 import { fetchHealth } from "@/api/auth";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { NotificationsPopover } from "@/components/layout/NotificationsPopover";
-import { PersonaSwitcher } from "@/components/layout/PersonaSwitcher";
 import { BrandMark } from "@/components/shared/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
 import { cn } from "@/lib/cn";
-import { isDevelopmentEnv } from "@/lib/env";
 import { formatRoleLabel } from "@/lib/permissions";
 import { useUiStore } from "@/stores/ui";
 
@@ -143,7 +141,6 @@ export function AppShell() {
     return crumbs;
   }, [location.pathname]);
 
-  const showDevPersonas = isDevelopmentEnv(healthQuery.data?.app_env);
   const healthOk = healthQuery.data?.status === "ok";
 
   const sidebarContent = (
@@ -349,8 +346,6 @@ export function AppShell() {
               />
               {healthQuery.isError ? "API Offline" : healthOk ? "Healthy" : "Degraded"}
             </Link>
-
-            {showDevPersonas && <PersonaSwitcher compact />}
 
             <button
               type="button"
