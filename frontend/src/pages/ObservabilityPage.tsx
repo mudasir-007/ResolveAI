@@ -86,7 +86,7 @@ export default function ObservabilityPage() {
       </div>
 
       {/* External Stack Launchers */}
-      <section aria-label="External observability stack" className="grid grid-cols-1 gap-4 md:grid-cols-3">
+      <section aria-label="External observability stack" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card className="p-4 flex items-center justify-between gap-3">
           <div>
             <div className="text-sm font-semibold text-[var(--fg-primary)]">Grafana Dashboards</div>
@@ -95,6 +95,20 @@ export default function ObservabilityPage() {
           <a href={env.grafanaUrl} target="_blank" rel="noopener noreferrer">
             <Button size="sm" variant="outline">
               Open <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </a>
+        </Card>
+
+        <Card className="p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-[var(--fg-primary)]">Loki Logs (Grafana)</div>
+            <div className="font-mono text-xs text-[var(--fg-muted)] truncate max-w-[180px]" title={env.lokiUrl}>
+              {"{compose_service=~\"backend|sandbox\"}"}
+            </div>
+          </div>
+          <a href={env.lokiUrl} target="_blank" rel="noopener noreferrer">
+            <Button size="sm" variant="outline">
+              Logs <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Button>
           </a>
         </Card>
