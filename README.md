@@ -43,6 +43,7 @@ flowchart TB
 
     GW & ORCH & TOOLS -->|"Redacted Spans"| LS["LangSmith"]
     API & GW -->|"GET /metrics"| PROM["Prometheus (:19090)"] --> GRAF["Grafana (:13001)"]
+    API & SBX -->|"Redacted JSON stdout"| TAIL["Promtail"] --> LOKI["Loki (:13100)"] --> GRAF
 ```
 
 ### Backend Subsystem Architectures
@@ -144,7 +145,7 @@ flowchart LR
 - **Structured Outputs & Repair:** Validates responses against Pydantic v2 schemas and runs one automated `PRM-GUARD-001` repair pass on invalid JSON before recording a failure and failing over.
 - **Error Classification & Circuit Breakers:** Classifies `auth_error` (`401`/`403`), `rate_limit` (`429`), `timeout`, `server_error` (`5xx`), `model_not_found` (`404`), and `invalid_response`. Transient errors retry with exponential backoff + jitter; 5 consecutive failures open a provider's circuit breaker for `30s`. If all providers fail, the API returns HTTP `503 AI_PROVIDER_UNAVAILABLE` with zero fake fallbacks.
 - **Hybrid Vector + Full-Text RAG:** Routes embeddings through **Gemini $\rightarrow$ OpenAI** (`EMBEDDING_DIM=768` by default), indexes knowledge in PostgreSQL (`pgvector` HNSW + GIN `tsvector`), fuses results via Reciprocal Rank Fusion weighted by authority (`HUMAN_CORRECTION > BUSINESS_RULE > RESOLVED_BUG > HISTORICAL_PRD > PRODUCT_DOC`), and checks column dimension compatibility at runtime (`python -m app.knowledge.reembed` handles safe dimension migrations).
-- **Observability Stack:** Emits redacted hierarchical traces to **LangSmith** (fail-open), exposes Prometheus metrics at `/metrics` with a provisioned **Grafana** dashboard, logs structured JSON via `structlog`, and persists append-only `audit_events` and `llm_usage_logs` in PostgreSQL.
+- **Observability Stack:** Emits redacted hierarchical traces to **LangSmith** (fail-open), exposes Prometheus metrics at `/metrics`, ships redacted single-line JSON logs via **Promtail $\rightarrow$ Grafana Loki** into a unified **Grafana** dashboard (`Prometheus` + `Loki`), and persists append-only `audit_events` and `llm_usage_logs` in PostgreSQL.
 
 ---
 
@@ -186,9 +187,9 @@ Built with **React 19**, **TypeScript (`strict`)**, **Vite 6**, **TanStack Query
 ├── frontend/                    # React 19 + TypeScript + Vite 6 console (13 routes, SSE trace, Vitest + Playwright)
 │   └── vercel.json              # Vercel SPA rewrites and asset cache/security headers
 ├── evals/                       # Golden scenario datasets & evaluation runner
-├── infra/                       # Postgres init roles (resolveai_app, sandbox_ro), Prometheus, Grafana
+├── infra/                       # Postgres init roles (resolveai_app, sandbox_ro), Prometheus, Loki, Promtail, Grafana
 ├── scripts/                     # End-to-end scenario demo script
-├── docker-compose.yml           # 6-service stack (postgres, sandbox, backend, frontend, prometheus, grafana)
+├── docker-compose.yml           # 8-service stack (postgres, sandbox, backend, frontend, prometheus, loki, promtail, grafana)
 ├── render.yaml                  # Render Blueprint for backend (Dockerfile.cloud) and sandbox services
 ├── Makefile                     # Convenience targets for build, migrate, seed, test, and eval
 └── .env.example                 # Environment variable template
@@ -224,7 +225,8 @@ docker compose exec sandbox python seed_sandbox.py
 | **CredCollect Sandbox** | `http://localhost:18001` | Health: `GET /sandbox/health` |
 | **Frontend Console** | `http://localhost:15173` | React 19 + Vite UI |
 | **Prometheus** | `http://localhost:19090` | Scrapes backend and sandbox `/metrics` |
-| **Grafana** | `http://localhost:13001` | Provisioned LLM dashboard (`admin` / `admin1234`) |
+| **Grafana Loki** | `http://localhost:13100` | Aggregates redacted JSON logs via Promtail (`{compose_service=~"backend\|sandbox"}`) |
+| **Grafana** | `http://localhost:13001` | Provisioned LLM metrics + Loki logs dashboard (`admin` / `admin1234`) |
 | **PostgreSQL + pgvector** | `localhost:15432` | `public` control plane + `sandbox` schema |
 
 **Authentication & Role Provisioning Policy:**

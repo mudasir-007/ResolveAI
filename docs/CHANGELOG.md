@@ -5,6 +5,16 @@
 
 ---
 
+## [0.5.2-observability] — 2026-12-13
+
+### Added
+- Integrated **Grafana Loki** (`3.1.1`) and **Promtail** (`3.1.1`) into `docker-compose.yml` (`infra/loki/loki-config.yml`, `infra/promtail/promtail-config.yml`) to aggregate container logs across the stack.
+- Provisioned Grafana `Loki` datasource (`infra/grafana/provisioning/datasources/loki.yml`) alongside `Prometheus` (`uid: prometheus`), and upgraded `infra/grafana/dashboards/resolveai_llm_gateway.json` with failover/circuit-breaker timeseries and a live Loki logs panel (`{compose_service=~"backend|sandbox"}`).
+- Unified backend (`structlog` + `uvicorn` + `trace_id` contextvars) and CredCollect Sandbox stdout logging to emit redacted single-line JSON logs with `service`, `level`, and `trace_id` metadata.
+- Added a **Loki Logs (Grafana)** launcher card to `frontend/src/pages/ObservabilityPage.tsx` (`VITE_LOKI_URL` / Grafana Explore deep link).
+
+---
+
 ## [0.5.1-auth] — 2026-12-13
 
 ### Changed
