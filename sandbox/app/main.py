@@ -28,9 +28,18 @@ Instrumentator().instrument(app).expose(app)
 
 def _log(event: str, **kwargs) -> None:
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-    row = {"ts": datetime.now(timezone.utc).isoformat(), "event": event, **kwargs}
+    ts = datetime.now(timezone.utc).isoformat()
+    row = {"ts": ts, "event": event, **kwargs}
     with LOG_PATH.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(row) + "\n")
+        f.write(json.dumps(row, default=str) + "\n")
+    stdout_row = {
+        "timestamp": ts,
+        "level": "info",
+        "service": "credcollect-sandbox",
+        "event": event,
+        **kwargs,
+    }
+    print(json.dumps(stdout_row, default=str), flush=True)
 
 
 @app.on_event("startup")

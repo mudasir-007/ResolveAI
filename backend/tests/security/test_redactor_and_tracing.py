@@ -47,3 +47,28 @@ async def test_langsmith_span_fails_open_when_disabled(monkeypatch):
     )
     async with langsmith_span("test.op", inputs={"api_key": "secret"}) as span:
         assert span.id is None
+
+
+def test_structured_logging_emits_redacted_json(capsys):
+    import json
+    import logging
+
+    import structlog
+
+    from app.observability.logging import configure_logging
+
+    configure_logging()
+    log = structlog.get_logger("test.logging")
+    log.info("probe.event", api_key="gsk_supersecret123", msg="bearer Bearer tok_secret")
+
+    std_log = logging.getLogger("uvicorn.access")
+    std_log.info("GET /health gsk_anothersecret")
+
+    out = capsys.readouterr().out.strip().splitlines()
+    assert len(out) >= 2
+    parsed = [json.loads(line) for line in out[-2:]]
+    assert parsed[0]["service"] == "resolveai-backend"
+    assert parsed[0]["api_key"] == "[REDACTED]"
+    assert "gsk_supersecret123" not in out[-2]
+    assert "gsk_anothersecret" not in out[-1]
+    assert parsed[1]["service"] == "resolveai-backend"
