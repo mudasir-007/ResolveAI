@@ -13,6 +13,7 @@ from app.api.deps import new_trace_id
 from app.config import get_settings
 from app.db.models import (
     ApprovalRequest,
+    AuditEvent,
     Case,
     CaseClassification,
     Conversation,
@@ -39,7 +40,7 @@ from app.llm.errors import (
 from app.observability.tracing import record_langsmith_feedback
 from app.orchestrator.engine import OrchestratorEngine
 from app.orchestrator.sse_broker import sse_broker
-from app.security.auth import create_access_token, get_current_user, verify_password
+from app.security.auth import create_access_token, get_current_user, hash_password, verify_password
 from app.security.rbac import require_roles
 from app.services import case_service
 from app.services.prd_service import PRDService
@@ -55,6 +56,12 @@ knowledge_agent = KnowledgeAgent()
 class LoginRequest(BaseModel):
     email: str
     password: str
+
+
+class RegisterReporterRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    password: str = Field(min_length=6, max_length=128)
+    full_name: str = Field(min_length=2, max_length=150)
 
 
 class CreateCaseRequest(BaseModel):
@@ -108,10 +115,44 @@ async def health(db: AsyncSession = Depends(get_db)) -> dict:
 
 @router.post("/auth/login")
 async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> dict:
-    user = await db.scalar(select(User).where(User.email == body.email))
+    normalized_email = body.email.strip().lower()
+    user = await db.scalar(
+        select(User).where(User.email == normalized_email, User.is_active.is_(True))
+    )
     if user is None or not verify_password(body.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     token = create_access_token(str(user.id), {"role": user.role, "email": user.email})
+    return {"access_token": token, "token_type": "bearer"}
+
+
+@router.post("/auth/register", status_code=201)
+async def register_reporter(body: RegisterReporterRequest, db: AsyncSession = Depends(get_db)) -> dict:
+    """Allow self-service registration exclusively for REPORTER accounts."""
+    normalized_email = body.email.strip().lower()
+    if "@" not in normalized_email or "." not in normalized_email.split("@")[-1]:
+        raise HTTPException(status_code=422, detail="Please enter a valid email address.")
+    existing = await db.scalar(select(User).where(User.email == normalized_email))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    new_user = User(
+        email=normalized_email,
+        full_name=body.full_name.strip(),
+        password_hash=hash_password(body.password),
+        role="REPORTER",
+        is_active=True,
+    )
+    db.add(new_user)
+    await db.flush()
+    db.add(
+        AuditEvent(
+            trace_id=new_trace_id(),
+            actor=f"USER:{new_user.id}",
+            action="REPORTER_REGISTERED",
+            payload_json={"email": normalized_email, "role": "REPORTER"},
+        )
+    )
+    await db.commit()
+    token = create_access_token(str(new_user.id), {"role": new_user.role, "email": new_user.email})
     return {"access_token": token, "token_type": "bearer"}
 
 

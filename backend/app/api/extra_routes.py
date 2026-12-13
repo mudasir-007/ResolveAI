@@ -35,7 +35,7 @@ from app.llm.errors import (
     LLMConfigurationError,
 )
 from app.observability.tracing import record_langsmith_feedback
-from app.security.auth import get_current_user
+from app.security.auth import get_current_user, hash_password
 from app.security.rbac import require_roles
 from app.services.followup_service import FollowupService
 from app.services.prd_service import PRDService
@@ -79,9 +79,16 @@ class TicketUpdate(BaseModel):
     resolution_notes: str | None = None
 
 
+class CreateStaffUserRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=255)
+    full_name: str = Field(min_length=2, max_length=150)
+    password: str = Field(min_length=6, max_length=128)
+    role: str
+
+
 @router.get("/users")
 async def list_users(user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> dict:
-    require_roles(user, {"ADMIN", "PRODUCT_MANAGER", "ENGINEER"})
+    require_roles(user, {"ADMIN"})
     rows = (await db.scalars(select(User).where(User.is_active.is_(True)))).all()
     return {
         "items": [
@@ -91,6 +98,57 @@ async def list_users(user: User = Depends(get_current_user), db: AsyncSession = 
         "total": len(rows),
         "limit": 100,
         "offset": 0,
+    }
+
+
+@router.post("/users", status_code=201)
+async def create_staff_user(
+    body: CreateStaffUserRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Only the single ADMIN account can create PRODUCT_MANAGER or ENGINEER accounts."""
+    require_roles(user, {"ADMIN"})
+    normalized_role = body.role.strip().upper()
+    if normalized_role == "ADMIN":
+        raise HTTPException(
+            status_code=403,
+            detail="Only one Admin account is permitted. Admin can create PRODUCT_MANAGER or ENGINEER accounts only.",
+        )
+    if normalized_role not in {"PRODUCT_MANAGER", "ENGINEER"}:
+        raise HTTPException(
+            status_code=422,
+            detail="Role must be PRODUCT_MANAGER or ENGINEER.",
+        )
+    normalized_email = body.email.strip().lower()
+    if "@" not in normalized_email or "." not in normalized_email.split("@")[-1]:
+        raise HTTPException(status_code=422, detail="Please enter a valid email address.")
+    existing = await db.scalar(select(User).where(User.email == normalized_email))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="A user with this email already exists.")
+    created = User(
+        email=normalized_email,
+        full_name=body.full_name.strip(),
+        password_hash=hash_password(body.password),
+        role=normalized_role,
+        is_active=True,
+    )
+    db.add(created)
+    await db.flush()
+    db.add(
+        AuditEvent(
+            trace_id=new_trace_id(),
+            actor=f"ADMIN:{user.id}",
+            action="ADMIN_CREATED_USER",
+            payload_json={"email": normalized_email, "role": normalized_role},
+        )
+    )
+    await db.commit()
+    return {
+        "id": str(created.id),
+        "email": created.email,
+        "full_name": created.full_name,
+        "role": created.role,
     }
 
 
