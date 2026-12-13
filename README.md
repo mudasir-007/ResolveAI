@@ -4,6 +4,17 @@
 
 It turns incomplete natural-language issue reports and feature requests into grounded triage, sandboxed root-cause diagnosis and test-verified patches, living versioned PRDs with stakeholder conflict detection, closed-loop follow-up ownership, and hybrid vector + full-text institutional memory.
 
+### Live Production Deployment
+
+| Component | Host | Live URL |
+|---|---|---|
+| **Frontend Console** | Vercel | `https://resolve-ai-seven-iota.vercel.app` |
+| **Backend API (`FastAPI`)** | Render | `https://resolveai-backend-astn.onrender.com` |
+| **CredCollect Sandbox** | Render | `https://resolveai-sandbox.onrender.com` |
+| **Database** | Neon | PostgreSQL 16 + `pgvector` |
+
+> **Note:** Backend and Sandbox run on Render's free tier and may take ~50 seconds to wake after idle periods. Anyone can create a **Reporter** account from the login page to submit and inspect issues.
+
 ---
 
 ## Core Workflow & Architecture
@@ -137,6 +148,15 @@ flowchart LR
 
 ---
 
+## Production Operator Console (`frontend/`)
+
+Built with **React 19**, **TypeScript (`strict`)**, **Vite 6**, **TanStack Query**, **Tailwind CSS**, **Radix UI**, and **Zustand**, styled with light/dark theme tokens and self-hosted fonts (`Space Grotesk`, `Inter`, `JetBrains Mono`):
+
+- **3-Pane Case Workspace (`/cases/:caseId`):** Stakeholder-attributed conversation feed with sanitized Markdown (`rehype-sanitize`), JWT-authenticated SSE live trace (`fetch` + `ReadableStream` with `Last-Event-ID` resume and exponential backoff), classification history & override controls, unified bug patch diffs + `pytest` output + rollback/escalation timelines, and side-by-side versioned PRD diffs + conflict mediation.
+- **Operations Modules:** Role-aware Dashboard (`/`), paginated Cases table/kanban (`/cases`), New Issue composer (`/cases/new`), Role-filtered Approvals (`/approvals`), Tickets & Follow-Up Cycle runner (`/tickets`), Hybrid RAG Knowledge explorer (`/knowledge`), Observability & Audit inspector (`/observability`), Eval suite runner (`/evals`), CredCollect Sandbox status (`/sandbox`), Admin user provisioning (`/admin`), Settings (`/settings`), and global Command Palette (`⌘K` / `Ctrl+K`).
+
+---
+
 ## Repository Structure
 
 ```text
@@ -163,11 +183,13 @@ flowchart LR
 │   ├── app/                     # Dashboard, Dialer (POL-CALL-07), WhatsApp, and Report services
 │   ├── rules/                   # calling_hours.yaml regulatory curfew policy
 │   └── tests/                   # Sandbox pytest suite
-├── frontend/                    # React 19 + TypeScript + Vite operator console
+├── frontend/                    # React 19 + TypeScript + Vite 6 console (13 routes, SSE trace, Vitest + Playwright)
+│   └── vercel.json              # Vercel SPA rewrites and asset cache/security headers
 ├── evals/                       # Golden scenario datasets & evaluation runner
 ├── infra/                       # Postgres init roles (resolveai_app, sandbox_ro), Prometheus, Grafana
 ├── scripts/                     # End-to-end scenario demo script
 ├── docker-compose.yml           # 6-service stack (postgres, sandbox, backend, frontend, prometheus, grafana)
+├── render.yaml                  # Render Blueprint for backend (Dockerfile.cloud) and sandbox services
 ├── Makefile                     # Convenience targets for build, migrate, seed, test, and eval
 └── .env.example                 # Environment variable template
 ```
@@ -205,14 +227,22 @@ docker compose exec sandbox python seed_sandbox.py
 | **Grafana** | `http://localhost:13001` | Provisioned LLM dashboard (`admin` / `admin`) |
 | **PostgreSQL + pgvector** | `localhost:15432` | `public` control plane + `sandbox` schema |
 
-**Seeded Demo Users:**
+**Authentication & Role Provisioning Policy:**
 
-| Email | Password | Role |
-|---|---|---|
-| `reporter@resolveai.local` | `reporter123` | `REPORTER` |
-| `pm@resolveai.local` | `pm123456` | `PRODUCT_MANAGER` |
-| `engineer@resolveai.local` | `engineer123` | `ENGINEER` |
-| `admin@resolveai.local` | `admin123456` | `ADMIN` |
+All users must authenticate with email and password before accessing any console route (no unauthenticated dashboard access or one-click persona bypass):
+
+- **Admin (`ADMIN`) — Single Account:** `admin@resolveai.local` has exclusive access to `/admin`, where new staff accounts are created. Creating a second `ADMIN` account is blocked (`403`).
+- **Reporters (`REPORTER`) — Self-Service Signup:** Anyone can sign in or register a Reporter account directly from `/login` (**Create Reporter Account** → `POST /api/v1/auth/register`) to report bugs/feature requests and validate resolutions.
+- **Product Managers & Engineers (`PRODUCT_MANAGER`, `ENGINEER`) — Admin-Provisioned:** Multiple PM and Engineer accounts are supported; they can only sign in with Admin-issued credentials and cannot self-register.
+
+**Seeded Demo Users:** *(also tracked locally in gitignored `CREDENTIALS.md`)*
+
+| Email | Password | Role | Access Summary |
+|---|---|---|---|
+| `admin@resolveai.local` | `admin123456` | `ADMIN` | Full platform access + `/admin` PM/Engineer user provisioning |
+| `pm@resolveai.local` | `pm123456` | `PRODUCT_MANAGER` | PRD conflict mediation, `APPROVE_PRD`, knowledge curation |
+| `engineer@resolveai.local` | `engineer123` | `ENGINEER` | Sandbox patch/pytest review, `CREATE_PR` approvals, eval suites |
+| `reporter@resolveai.local` | `reporter123` | `REPORTER` | Own case submission, clarification replies, fix validation |
 
 Run the multi-scenario demo script:
 ```bash
@@ -264,7 +294,7 @@ cd frontend && npm install && npm run dev
 ## API Surface & Security Controls
 
 ### Core `/api/v1` Routes
-- **Auth & Users:** `POST /auth/login`, `GET /auth/me`, `GET /users`
+- **Auth & Users:** `POST /auth/login`, `POST /auth/register` (public `REPORTER` signup), `GET /auth/me`, `GET /users` (`ADMIN`), `POST /users` (`ADMIN` provisioning for `PRODUCT_MANAGER` / `ENGINEER`; rejects second `ADMIN`)
 - **Cases & Live Stream:** `POST /cases`, `GET /cases`, `GET /cases/{case_id}`, `POST /cases/{case_id}/messages`, `GET /cases/{case_id}/stream` (SSE), `POST /cases/{case_id}/reclassify`, `POST /cases/{case_id}/validate-resolution`
 - **PRDs & Conflicts:** `GET /cases/{case_id}/prd`, `POST /prds/{prd_id}/conflicts/{conflict_id}/resolve`
 - **Investigations & Approvals:** `GET /cases/{case_id}/investigations`, `GET /approvals`, `POST /approvals/{approval_id}/decide`
@@ -289,6 +319,19 @@ docker compose exec backend python -m pytest tests -v
 # Sandbox compliance checks
 docker compose exec sandbox sh -c "PYTHONPATH=/app pytest tests/test_dialer_compliance.py -q"
 
+# Frontend typecheck, lint, unit tests (Vitest), production build, and E2E (Playwright)
+cd frontend
+npm run typecheck && npm run lint && npm test && npm run build
+PLAYWRIGHT_BASE_URL=http://localhost:15173 npx playwright test
+
 # Evaluation harness
 python3 evals/run_evals.py --suite mandatory_scenarios
 ```
+
+---
+
+## Cloud Deployment Reference
+
+- **Database (Neon):** PostgreSQL 16 with `vector` extension enabled (`pgvector`), seeded via `alembic upgrade head`, `python -m app.db.seed`, and `python seed_sandbox.py`.
+- **Backend & Sandbox (Render Blueprint — `render.yaml`):** Deploys `resolveai-sandbox` (`sandbox/Dockerfile`) and `resolveai-backend` (`backend/Dockerfile.cloud` with `repo` root Docker context) with `GROQ_API_KEY`, `GEMINI_API_KEY`, `LANGSMITH_API_KEY`, and `DATABASE_URL` configured via Render environment variables.
+- **Frontend Console (Vercel — `frontend/vercel.json`):** Builds Vite (`rootDirectory: frontend`) with `VITE_API_BASE` and `VITE_SANDBOX_BASE` pointing to the Render services and SPA fallback rewrites.
