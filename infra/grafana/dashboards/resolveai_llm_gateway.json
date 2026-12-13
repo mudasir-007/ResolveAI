@@ -1,13 +1,82 @@
 {
-  "title": "ResolveAI LLM Gateway",
+  "title": "ResolveAI LLM Gateway & Logs",
   "uid": "resolveai-llm",
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
   "panels": [
     {
+      "id": 1,
       "type": "timeseries",
-      "title": "LLM requests",
-      "targets": [{ "expr": "sum(rate(resolveai_llm_requests_total[5m])) by (provider)" }]
+      "title": "LLM Requests by Provider & Status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(resolveai_llm_requests_status_total[5m])) by (provider, status)",
+          "legendFormat": "{{provider}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Provider Failovers & Circuit Breakers",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "resolveai_llm_circuit_breaker_state",
+          "legendFormat": "circuit {{provider}}"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(resolveai_llm_fallback_total[5m])) by (from_provider, to_provider)",
+          "legendFormat": "fallback {{from_provider}} -> {{to_provider}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Redacted Application & Sandbox Logs (Loki)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": { "h": 12, "w": 24, "x": 0, "y": 8 },
+      "options": {
+        "dedupStrategy": "none",
+        "enableLogDetails": true,
+        "prettifyLogMessage": true,
+        "showCommonLabels": false,
+        "showLabels": true,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{compose_service=~\"backend|sandbox\"}"
+        }
+      ]
     }
   ],
   "schemaVersion": 39,
-  "version": 1
+  "version": 2
 }
