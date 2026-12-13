@@ -1,5 +1,14 @@
+const rawApiBase =
+  (import.meta.env.VITE_API_BASE as string | undefined) || "http://localhost:18000/api/v1";
+
+// Redirect stale un-suffixed Render URL (occupied by another Render app) to the deployed ResolveAI service.
+const resolvedApiBase =
+  rawApiBase.replace(/\/+$/, "") === "https://resolveai-backend.onrender.com/api/v1"
+    ? "https://resolveai-backend-astn.onrender.com/api/v1"
+    : rawApiBase;
+
 export const env = {
-  apiBase: (import.meta.env.VITE_API_BASE as string | undefined) || "http://localhost:18000/api/v1",
+  apiBase: resolvedApiBase,
   sandboxBase: (import.meta.env.VITE_SANDBOX_BASE as string | undefined) || "/sandbox-api",
   grafanaUrl: (import.meta.env.VITE_GRAFANA_URL as string | undefined) || "http://localhost:13001",
   prometheusUrl: (import.meta.env.VITE_PROMETHEUS_URL as string | undefined) || "http://localhost:19090",
