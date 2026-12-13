@@ -5,6 +5,16 @@
 
 ---
 
+## [0.5.1-auth] — 2026-12-13
+
+### Changed
+- Enforced strict email + password authentication across the platform and removed the one-click Quick Persona Switcher from `LoginPage` and `AppShell`.
+- Added self-service **Reporter** registration (`POST /api/v1/auth/register`) always pinned to role `REPORTER`.
+- Added Admin-only staff account creation (`POST /api/v1/users`) restricted to the single `ADMIN` account for creating `PRODUCT_MANAGER` and `ENGINEER` users (explicitly blocking creation of a second `ADMIN` account).
+- Added `/admin` staff provisioning form (`AdminPage.tsx`) and bespoke SVG logo/favicon (`frontend/public/favicon.svg`, `BrandMark.tsx`).
+
+---
+
 ## [0.5.0-console] — 2026-12-13
 
 ### Added
