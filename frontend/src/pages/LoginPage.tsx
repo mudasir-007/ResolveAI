@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Eye, EyeOff, Lock, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import { fetchHealth } from "@/api/auth";
 import { DEMO_PERSONAS } from "@/components/layout/PersonaSwitcher";
+import { BrandMark } from "@/components/shared/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/cn";
@@ -70,9 +71,7 @@ export default function LoginPage() {
       <section className="relative flex flex-col justify-between border-b border-[var(--border-default)] bg-[var(--bg-surface)] p-8 lg:col-span-5 lg:border-b-0 lg:border-r lg:p-12">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-[var(--radius-lg)] bg-[var(--accent)] font-mono text-sm font-bold text-white shadow-[var(--shadow-sm)]">
-              RA
-            </div>
+            <BrandMark className="h-10 w-10" />
             <div>
               <div className="text-lg font-bold tracking-tight text-[var(--fg-primary)]">ResolveAI</div>
               <div className="text-xs text-[var(--fg-muted)]">Autonomous Product & Engineering Ops</div>

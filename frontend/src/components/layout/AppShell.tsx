@@ -29,6 +29,7 @@ import { fetchHealth } from "@/api/auth";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { NotificationsPopover } from "@/components/layout/NotificationsPopover";
 import { PersonaSwitcher } from "@/components/layout/PersonaSwitcher";
+import { BrandMark } from "@/components/shared/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -149,9 +150,7 @@ export function AppShell() {
     <div className="flex h-full flex-col">
       <div className="flex h-14 items-center justify-between border-b border-[var(--border-default)] px-3.5">
         <Link to="/" className="flex items-center gap-2.5 overflow-hidden">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[var(--accent)] font-mono text-xs font-bold text-white">
-            RA
-          </div>
+          <BrandMark className="h-8 w-8" />
           {!sidebarCollapsed && (
             <div className="min-w-0">
               <div className="truncate font-semibold text-sm text-[var(--fg-primary)]">ResolveAI</div>
